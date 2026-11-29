@@ -76,3 +76,44 @@ fpl-core/.runtime/worker-venv/bin/python scripts/verify_workshops.py
 本工作区联调使用 `pnpm run setup --desktop --core-source ../fpl-core`，不会改写提交中的锁文件。公共 Python 通过 editable 安装；公共 UI 更新后需重新运行该命令完成构建和复制。省略来源参数重跑即回到固定提交；切换前退出产品。
 
 更新 Core 固定版本时，先确认提交已经存在于提供方远程，再更新六工坊的 Core 锁文件；包版本或依赖变化时同时更新 uv/pnpm 锁文件。各工坊从无同级 Core 的隔离克隆执行安装和内嵌服务测试。`stage_plugin_candidates.py` 明确选择暂存的 Core 快照用于联合候选打包。
+
+## 六工坊热开发
+
+本机六工坊以此方式作为日常桌面入口。正式桌面包、历史版本、`before-*` 备份、未完成包和 DMG 已清理，不再通过 `.runtime/desktop/` 启动，也不自动重建或回装这些包。
+
+已完成本工作区各工坊的依赖安装后，在工作区根目录运行：
+
+```sh
+node scripts/dev-workshops.mjs --all --desktop
+# 单个工坊；加 --browser 自动打开浏览器
+node scripts/dev-workshops.mjs galgame-workshop --desktop --browser
+node scripts/dev-workshops.mjs status
+node scripts/dev-workshops.mjs stop
+```
+
+命令在前台运行，Ctrl+C 统一停止；也可在另一终端执行 `stop`。不传 `--desktop` 时仅运行服务，浏览器打开命令输出的 URL。启动前不需要重新构建 Core UI，也不需要刷新 `file:` 依赖。该工作区工具显式使用当前 `fpl-core` 源码，独立仓库安装与固定版本流程仍使用 setup。
+
+| 工坊 | 浏览器 / Vite | Python 后端 |
+| --- | --- | --- |
+| 视觉创作 | http://127.0.0.1:19760/core/ | 19660 |
+| 视频剪辑 | http://127.0.0.1:19761/core/ | 19661 |
+| 演示 | http://127.0.0.1:19762/core/ | 19662 |
+| 思绪 | http://127.0.0.1:19763/core/ | 19663 |
+| Galgame | http://127.0.0.1:19764/core/ | 19664 |
+| 录音标注 | http://127.0.0.1:19765/core/ | 19665 |
+
+业务前端和 Core UI 都从源码加载，由 Vite 热更新。修改工坊 `python/` 或 Core `python/` 中的 `.py` 文件，会自动优雅重启相关后端；Core Python 变更会重启所有正在开发的工坊。存在活动任务时等待任务结束再重启。后端重启不强制刷新页面，保留未保存编辑；修改服务接口或初始加载逻辑后可手动刷新。
+
+热开发与正式桌面共用 `~/Library/Application Support/FPL/dsh-<工坊名>/` 的业务数据，由公共桌面运行库统一解析；缺失或身份不匹配时拒绝启动，不另建空库。开发浏览器状态仍放在 `.runtime/hot-dev/electron`，仅保存窗口缓存与会话。正式版与热开发版按工坊切换使用：等待活动任务结束，有未保存内容则保留窗口，旧后端退出后才释放数据目录；后端在初始化前持有操作系统排他锁。仅监听 127.0.0.1，Vite 对同源页面设置隔离开发会话，代理保留产品认证、CSRF 和来源检查。日志为各工坊 `.runtime/hot-dev/backend.log`。桌面主进程或 Vite 配置改动需要重启开发命令。
+
+macOS 热开发桌面使用 `.runtime/hot-dev/desktop-apps/` 内按版本与品牌摘要缓存的独立应用包；菜单栏、Dock 名称和图标与各工坊对应，不改写依赖中的 Electron.app。首次启动会准备本地签名的开发外壳，后续复用；界面和后端仍从源码热加载。
+
+`status` 同时报告真实后端与开发窗口的运行状态；再次执行启动命令会恢复已退出的后端及关闭的窗口。源码重载遇到临时导入失败会自动重试，已退出的后端不再依赖无法响应的状态接口才能恢复；运行中的任务仍通过状态检查保护。
+
+工作区控制记录为 `.runtime/hot-dev/controller.json`。异常退出后若 `status` 无法连接，先核对开发进程已经结束，再移除残留记录重启；不要直接删除运行中实例的记录。
+
+## 登录页联合验收与预览
+
+六工坊完成依赖安装后运行 `node scripts/preview-workshop-logins.mjs`。脚本使用各产品自己的 `.runtime/venv` 启动真实隔离 gateway，输出 `.local/login-refresh/` 下的 24 张登录截图、六张进入后首页截图、汇总图及 `browser-report.json`；默认使用本机 Chrome。实例仅绑定 loopback 19880–19885，按产品依次启动、关闭，状态位于系统临时目录，结束后清理，不读取已安装产品数据。
+
+接口回归：将 `fpl-core/python` 和六工坊 `python` 加入 `PYTHONPATH`，运行 `python -m pytest tests/workshops_login.py`。各产品依赖不同时，使用对应产品环境配合 `-k <module>` 分别执行；例如思绪工坊使用自己的 Python 环境执行 `-k thought`。其余公共用例可在演示工坊环境执行 `-k 'not thought'`。此命令还核对模板转义与普通嵌入实例的本地入口禁用边界。

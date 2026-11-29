@@ -56,7 +56,9 @@ GitHub 组织为 `future-props-lab`；本机子仓库目录已与仓库名对齐
 
 六工坊均可单独克隆：在产品目录执行 `pnpm run setup --desktop`，脚本会按各自 `fpl-core.lock.json` 自动下载固定 Core 提交、安装依赖并构建公共 UI，然后 `pnpm --dir desktop start`。不会要求用户手动克隆 Core，也不会自动跟随 main。
 
-在本联合工作区开发当前 Core 源码时，显式使用 `pnpm run setup --desktop --core-source ../fpl-core`；省略 `--core-source` 重新安装即恢复固定版本。后端修改需重启产品，公共 UI 修改需重新 setup 构建；桌面打包入口位于产品的 `.runtime/core-source/scripts/package-desktop.py`。
+本机六工坊统一从工作区根目录运行 `node scripts/dev-workshops.mjs --all --desktop`，前端与 Core UI 从源码热更新，Python 修改后安全重载，详见[热开发](docs/development.md#六工坊热开发)。本机正式桌面包、历史版本与包备份已清理，日常开发不重新打包或安装正式桌面包。热开发外壳及原业务数据保留。
+
+本联合工作区的依赖安装显式使用 `pnpm run setup --desktop --core-source ../fpl-core`；省略 `--core-source` 重新安装即恢复固定版本。独立安装的普通 setup 模式下，后端修改需重启产品，公共 UI 修改需重新 setup 构建。
 
 六个工坊分别在自己的目录 `pnpm run setup --core-source ../fpl-core`，按各自 README 的 `connect-core` 步骤连接 Core 0.5 统一账号，再 `pnpm start` / `pnpm open`。Core 默认免密进入本机所有者；“创意”通过公共 Core 读取 GitHub 资源源，默认使用 fpl-resources；无需网站账号，可将 Skill 和集成配方导入当前应用的集成中心，副本默认停用。Core 9310，视觉 9360、剪辑 9361、演示 9362、思绪 9363、Galgame 9364、录音标注 9365。新四应用首次为空，原 FPL 数据不自动迁入；思绪官方内容须管理员显式导入。插件托管模式随 DSH 开关正常启停，manageService=false 时独立常驻。
 
@@ -73,7 +75,7 @@ fpl-core/.runtime/worker-venv/bin/python scripts/verify_workshops_accounts.py
 
 ## 统一存储
 
-在 Core 看板顶部“存储”中设置统一数据根目录。默认建议 `~/Library/Application Support/DSH-FPL`；Core 与六工坊按自己的子目录保存数据，代码和运行环境仍由安装目录管理。已有数据通过预检、显式迁移和可恢复切换导入，原目录保留。旧 FPL 来源必须另外明确登记和选择，不会因新安装自动导入。参见 [Core 存储与迁移](fpl-core/docs/storage.md)。DSH 插件显示名称统一采用 `dsh-fpl-` 前缀，仓库、包 ID 与稳定应用 ID 保持兼容。
+独立桌面与热开发共用 `~/Library/Application Support/FPL/dsh-<工坊名>/` 的唯一业务数据源；每个工坊的项目、原件及内嵌 Core（`embedded-core/`）由本工坊持有。窗口缓存与代码环境不作为业务数据源。旧 DSH 存储与迁移入口仅用于历史兼容，已迁移的本机不应再启动旧来源。参见 [桌面数据与清理](docs/shared-data.md) 和 [Core 存储与迁移](fpl-core/docs/storage.md)。
 
 七服务真实启停验收：构建并打包当前插件后运行 `node scripts/verify_plugin_lifecycle.mjs`，证据在 `.local/plugin-lifecycle/`。
 
