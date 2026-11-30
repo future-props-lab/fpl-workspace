@@ -32,6 +32,7 @@
       <h3><a href="https://github.com/future-props-lab/visual-workshop">视觉创作工坊</a></h3>
       <p>把角色、场景与故事，连成可创作的世界。</p>
       <sub>自由画布 · 设定与分镜 · 公共生成能力</sub>
+      <p><a href="https://www.bilibili.com/video/BV1FAbp6rEdd">▶ 观看生成示例</a></p>
     </td>
     <td width="33%" valign="top" align="center">
       <a href="https://github.com/future-props-lab/video-editor"><img src="docs/images/readme/video-editor.webp" alt="视频剪辑工坊封面" width="100%" /></a>
