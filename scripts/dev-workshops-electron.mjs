@@ -3,6 +3,7 @@ import {createRequire} from 'node:module';
 import {existsSync} from 'node:fs';
 import {resolve} from 'node:path';
 import {configureDesktopPermissions} from '../fpl-core/packages/desktop-runtime/permissions.mjs';
+import {installDesktopSession} from './dev-workshops-session.mjs';
 const require=createRequire(resolve(process.cwd(),'desktop/package.json'));
 const {app,BrowserWindow,dialog,Menu,nativeImage,shell}=require('electron');
 const origin=new URL(process.env.FPL_HOT_DEV_URL).origin;
@@ -12,6 +13,12 @@ app.setPath('userData',process.env.FPL_HOT_DEV_STATE);
 if(!app.requestSingleInstanceLock())app.quit();
 else {
   let window;
+  const launchSession=new Promise((resolve,reject)=>{
+    const timer=setTimeout(()=>reject(Error('开发启动会话交接超时')),10000);
+    process.on('message',message=>{
+      if(message?.type==='initial-session'){clearTimeout(timer);resolve(message.cookies);}
+    });
+  });
   process.on('message', async message=>{
     if(message?.type!=='prepare-switch')return;
     try {
@@ -31,6 +38,14 @@ else {
   async function openWindow(){
     window=new BrowserWindow({title:app.name,icon,width:1440,height:960,minWidth:760,minHeight:540,webPreferences:{nodeIntegration:false,contextIsolation:true,sandbox:true}});
     configureDesktopPermissions(window.webContents.session, origin);
+    await installDesktopSession({session:window.webContents.session,origin,headers:await launchSession,
+      readIdentity:async cookie=>{
+        const response=await fetch(origin+'/v1/auth/me',{headers:{Cookie:cookie},signal:AbortSignal.timeout(5000)});
+        if(response.status===401)return null;
+        if(!response.ok)throw Error('无法核对开发窗口账号，未替换登录');
+        return (await response.json()).user.id;
+      },
+    });
     window.webContents.on('will-navigate',(event,url)=>{if(new URL(url).origin!==origin)event.preventDefault();});
     window.webContents.setWindowOpenHandler(({url})=>{
       const parsed=new URL(url);

@@ -3,7 +3,9 @@
 Run with the six application Python roots and fpl-core/python on PYTHONPATH.
 """
 import re
+import time
 from importlib import import_module
+from http.cookies import SimpleCookie
 from urllib.parse import parse_qs, urlsplit
 
 import pytest
@@ -21,6 +23,19 @@ def handoff(client):
     assert response.status_code == 200, response.text
     url = response.json()['url']
     return url, parse_qs(urlsplit(url).query)['state'][0]
+
+
+def assert_session_lifetime(response, host, slug, seconds):
+    headers = response.headers.get_list('set-cookie')
+    session_header = next(value for value in headers if '; HttpOnly;' in value)
+    csrf_header = next(value for value in headers
+                       if value.startswith('dsh_' + slug.replace('-', '_') + '_csrf='))
+    for header in (session_header, csrf_header):
+        assert f'Max-Age={seconds};' in header
+    token = next(iter(SimpleCookie(session_header).values())).value
+    session = host.accounts.session(token, audience=host.options.identity_id or host.options.application_id)
+    assert session is not None
+    assert abs(session['expires'] - int(time.time()) - seconds) <= 5
 
 
 @pytest.mark.parametrize('slug,module', APPS)
@@ -55,6 +70,7 @@ def test_workshop_local_and_password_entry(tmp_path, slug, module):
         assert client.post('/v1/app/local-session', json={'state': state}, headers={'Sec-Fetch-Site': 'cross-site'}).status_code == 403
         entered = client.post('/v1/app/local-session', json={'state': state})
         assert entered.status_code == 200, entered.text
+        assert_session_lifetime(entered, host, slug, 2592000)
         identity = client.get('/v1/auth/me').json()['user']
         assert identity['is_platform_admin']
         assert client.get('/v1/core/identity/me').json()['account']['id'] == host.accounts.initial['id']
@@ -74,9 +90,15 @@ def test_workshop_local_and_password_entry(tmp_path, slug, module):
         account = host.accounts.create('login-reader', 'Reader', 'isolated-password-123')
         _, state = handoff(client)
         assert client.post('/v1/app/password-session', json={'state': state, 'username': 'login-reader', 'password': 'wrong'}).status_code == 401
-        assert client.post('/v1/app/password-session', json={'state': state, 'username': 'login-reader', 'password': 'isolated-password-123'}).status_code == 200
+        password_entry = client.post('/v1/app/password-session', json={'state': state, 'username': 'login-reader', 'password': 'isolated-password-123'})
+        assert password_entry.status_code == 200
+        assert_session_lifetime(password_entry, host, slug, 86400)
         assert client.get('/v1/auth/me').json()['user']['id'] == account['id']
         assert client.get('/v1/core/identity/accounts').status_code == 403
+        launched = client.post('/__desktop/session', headers={'x-fpl-launch': 'isolated-login-preview-secret'})
+        assert launched.status_code == 200, launched.text
+        assert_session_lifetime(launched, host, slug, 2592000)
+        assert client.post('/__desktop/session', headers={'x-fpl-launch': 'isolated-login-preview-secret'}).status_code == 401
 
 
 def test_non_desktop_instance_does_not_offer_local_entry(tmp_path):

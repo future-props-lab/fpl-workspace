@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {products,trustedRequest,sourceImports,developmentProxy,restartDevelopmentBackend} from '../scripts/dev-workshops.mjs';
+import {products,trustedRequest,developmentSessionCookies,sourceImports,developmentProxy,restartDevelopmentBackend} from '../scripts/dev-workshops.mjs';
 import {createServer} from 'node:http';
 import {createRequire} from 'node:module';
 import {pathToFileURL} from 'node:url';
@@ -27,6 +27,19 @@ test('development proxy rejects foreign hosts and browser origins',()=>{
  assert(trustedRequest({headers:{host:'127.0.0.1:19764'}},origin));
  assert(trustedRequest({headers:{host:'127.0.0.1:19764',origin}},origin));
  for(const headers of [{host:'evil.example'},{host:'127.0.0.1:19764',origin:'https://evil.example'},{host:'127.0.0.1:19764','sec-fetch-site':'cross-site'}])assert(!trustedRequest({headers},origin));
+});
+test('launch cookies never overwrite a browser login or enter the login handoff',()=>{
+ const cookies=['product_session=launch; Path=/; HttpOnly; SameSite=Strict','product_csrf=launch; Path=/'];
+ const request={url:'/core/',headers:{accept:'text/html'}};
+ assert.deepEqual(developmentSessionCookies(request,cookies),cookies);
+ for(const value of ['product_session=renewed','other=value; product_session=expired']){
+  assert.deepEqual(developmentSessionCookies({...request,headers:{...request.headers,cookie:value}},cookies),[]);
+ }
+ assert.deepEqual(developmentSessionCookies({...request,headers:{...request.headers,cookie:'other=value'}},cookies),cookies);
+ for(const url of ['/__desktop/login?state=handoff','/v1/app/login','/core-assets/file.svg']){
+  assert.deepEqual(developmentSessionCookies({...request,url},cookies),[]);
+ }
+ assert.deepEqual(developmentSessionCookies({...request,headers:{accept:'application/json'}},cookies),[]);
 });
 test('Core aliases stay in Core and product aliases remain outside transformation',()=>{
  assert.equal(sourceImports(`import x from '@shared/ui/X'; import('@features/foo'); import 'react';`, '/core'),`import x from '/core/web/src/shared/ui/X'; import('/core/web/src/features/foo'); import 'react';`);

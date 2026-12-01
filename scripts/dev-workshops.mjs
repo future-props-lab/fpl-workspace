@@ -53,6 +53,17 @@ export function trustedRequest(req, origin) {
     (!req.headers.origin || req.headers.origin === origin) &&
     req.headers['sec-fetch-site'] !== 'cross-site';
 }
+export function developmentSessionCookies(req, cookies) {
+  if (!req.headers.accept?.includes('text/html') ||
+      !/^\/(core|apps)(\/|\?|$)/.test(req.url)) return [];
+  const session = cookies.find(cookie => /;\s*httponly(?:;|$)/i.test(cookie));
+  if (!session) return [];
+  const name = session.slice(0, session.indexOf('='));
+  // A browser's current identity wins, even if it needs to sign in again.
+  // Replaying the launch cookie would overwrite a completed manual login.
+  if ((req.headers.cookie || '').split(';').some(cookie => cookie.trim().startsWith(name + '='))) return [];
+  return cookies;
+}
 export function developmentProxy(backendOrigin, origin) {
   return {target:backendOrigin,changeOrigin:true,ws:true,configure(proxy){
     proxy.on('proxyReq',(out,req)=>{if(req.headers.origin===origin)out.setHeader('Origin',backendOrigin);});
@@ -148,6 +159,7 @@ async function startProduct(product, options) {
       cwd:root,env:desktopEnv,stdio:['ignore','inherit','inherit','ipc'],
     });
     desktop.on('error',error=>console.error(`${product.id}: 桌面启动失败：${error.message}`));
+    desktop.send({type:'initial-session',cookies});
   }
   try {
     lease=await claimDesktopState(state,{mode:'hot-dev',onWait:status=>console.log(`${product.id}: 等待原实例（${status}）`),onSwitch:async()=>{
@@ -177,7 +189,8 @@ async function startProduct(product, options) {
         {name:'isolated-development-session',configureServer(viteServer){viteServer.middlewares.use((req,res,next)=>{
           if(!trustedRequest(req,origin)){res.statusCode=403;res.end('Development origin rejected');return;}
           // Document navigation receives only this isolated product's local session.
-          if(req.headers.accept?.includes('text/html') && !req.url.startsWith('/v1/'))res.setHeader('Set-Cookie',cookies);
+          const initialCookies=developmentSessionCookies(req,cookies);
+          if(initialCookies.length)res.setHeader('Set-Cookie',initialCookies);
           next();
         });}}],
       server:{host:'127.0.0.1',port:product.webPort,strictPort:true,fs:{allow:[workspace]},
