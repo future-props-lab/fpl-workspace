@@ -3,6 +3,7 @@ import {createRequire} from 'node:module';
 import {existsSync} from 'node:fs';
 import {resolve} from 'node:path';
 import {configureDesktopPermissions} from '../fpl-core/packages/desktop-runtime/permissions.mjs';
+import {startDesktopInteractions} from './dev-workshops-interaction.mjs';
 import {installDesktopSession} from './dev-workshops-session.mjs';
 const require=createRequire(resolve(process.cwd(),'desktop/package.json'));
 const {app,BrowserWindow,dialog,Menu,nativeImage,shell}=require('electron');
@@ -37,6 +38,7 @@ else {
   if(process.platform==='darwin')app.dock.setIcon(icon);
   async function openWindow(){
     window=new BrowserWindow({title:app.name,icon,width:1440,height:960,minWidth:760,minHeight:540,webPreferences:{nodeIntegration:false,contextIsolation:true,sandbox:true}});
+    if(process.env.FPL_HOT_DEV_ID==='visual-workshop')window.webContents.setUserAgent(window.webContents.getUserAgent()+' FPLDesktop/visual-workshop');
     configureDesktopPermissions(window.webContents.session, origin);
     await installDesktopSession({session:window.webContents.session,origin,headers:await launchSession,
       readIdentity:async cookie=>{
@@ -60,6 +62,10 @@ else {
   }
   Menu.setApplicationMenu(Menu.buildFromTemplate([{label:app.name,submenu:[{role:'quit'}]},{role:'editMenu'},{role:'viewMenu'},{role:'windowMenu'}]));
   await openWindow();
+  if(process.env.FPL_HOT_DEV_ID==='visual-workshop'){
+    const stop=startDesktopInteractions({getWindow:()=>window,backend:process.env.FPL_HOT_DEV_BACKEND,secret:process.env.FPL_HOT_DEV_CONTROL});
+    app.on('before-quit',stop);
+  }
   app.on('activate',()=>{if(BrowserWindow.getAllWindows().length===0)void openWindow();});
   app.on('window-all-closed',()=>app.quit());
   }).catch(error=>{console.error(error);app.exit(1);});

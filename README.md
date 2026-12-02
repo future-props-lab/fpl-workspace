@@ -138,7 +138,7 @@ python3 scripts/workspace.py check
 | [galgame-workshop](https://github.com/future-props-lab/galgame-workshop) | Galgame 工坊：结构化剧情、叙事分支、角色与舞台。 |
 | [audio-annotation](https://github.com/future-props-lab/audio-annotation) | 录音标注工坊：波形与切分、说话人与情绪、转录与校对。 |
 | [fpl-core](https://github.com/future-props-lab/fpl-core) | 公共模型、智能体、任务、资源与集成。 |
-| [dsh-fpl-visual-workshop](https://github.com/future-props-lab/dsh-fpl-visual-workshop) | 可选的 DSH 视觉工坊连接器。 |
+| [dsh-fpl](dsh-fpl/README.md) | FPL 工坊的通用 DSH 连接层；当前已实现视觉工坊适配器。 |
 
 <a id="documentation"></a>
 

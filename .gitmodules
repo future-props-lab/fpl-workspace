@@ -24,5 +24,5 @@
 	url = https://github.com/future-props-lab/audio-annotation.git
 	branch = main
 [submodule "dsh-fpl-visual-workshop"]
-	path = dsh-fpl-visual-workshop
+	path = dsh-fpl
 	url = https://github.com/future-props-lab/dsh-fpl-visual-workshop.git

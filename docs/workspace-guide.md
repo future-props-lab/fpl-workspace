@@ -27,14 +27,14 @@ python3 scripts/workspace.py check
 
 脚本从自身位置定位工作区，可从其他目录调用。不会自动拉取最新版本、提交或推送；`status` 不执行 fetch。子模块清单唯一来源为 `.gitmodules`，每次总仓库提交的 gitlink 固定整套版本。
 
-GitHub 组织为 `future-props-lab`；本机子仓库目录已与仓库名对齐；包名和应用 ID 暂时保留，避免仓库改名影响运行与数据定位。六工坊已接入公共 Core Python 包与桌面入口，安装包验收进度见各产品桌面文档及联合验收报告。
+GitHub 组织为 `future-props-lab`；六工坊与 Core 的本机目录与仓库名对齐。通用 DSH 连接器本地目录已更名为 `dsh-fpl`，GitHub 远端暂保留原名。六工坊已接入公共 Core Python 包与桌面入口，安装包验收进度见各产品桌面文档及联合验收报告。
 
 ## 仓库
 
 | 本地目录 | 仓库 | 当前状态与职责 |
 | --- | --- | --- |
 | fpl-core | [future-props-lab/fpl-core](https://github.com/future-props-lab/fpl-core) | 独立公共服务与 FPL 看板，包含模型、五种 Agent、本地模型、任务与资源；DSH 保留连接层 |
-| dsh-fpl-visual-workshop | [future-props-lab/dsh-fpl-visual-workshop](https://github.com/future-props-lab/dsh-fpl-visual-workshop) | 独立 DSH Agent 连接器，只连接本地视觉工坊；项目绑定、生成、图片预览与候选选用；与旧视觉连接器互斥 |
+| dsh-fpl | [future-props-lab/dsh-fpl-visual-workshop](https://github.com/future-props-lab/dsh-fpl-visual-workshop)（远端暂保留原名） | 通用 FPL 工坊连接层；当前提供视觉工坊项目绑定、生成、预览与选用，自动发现和跨工坊协作尚在设计中；与旧视觉连接器互斥 |
 | visual-workshop | [future-props-lab/visual-workshop](https://github.com/future-props-lab/visual-workshop) | 视觉创作工坊独立服务与原 FPL 界面，画布、设定、分镜、三维预演和 Core 生成；DSH 提供登记与工具 |
 | video-editor | [future-props-lab/video-editor](https://github.com/future-props-lab/video-editor) | 视频剪辑独立服务与原时间线界面，素材处理、FFmpeg 预览/导出、片段交接；DSH 提供登记与工具 |
 | presentation-workshop | [future-props-lab/presentation-workshop](https://github.com/future-props-lab/presentation-workshop) | 演示工坊独立服务、原 FPL 界面、DSH 插件和 Core 统一账号；端口 9362 |
